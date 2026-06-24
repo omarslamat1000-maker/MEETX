@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b4d3c" />
+    <title>منظومة الاجتماعات وإدارة التواصل</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="data/imported-meetings.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body class="auth-locked">
+    <section class="login-screen" id="loginScreen" aria-labelledby="loginTitle">
+      <div class="login-visual">
+        <img src="assets/madinah-regional-municipality.png" alt="أمانة منطقة المدينة المنورة" />
+        <div>
+          <p>مكتب نائب الأمين للبنية التحتية</p>
+          <h1>منظومة الاجتماعات وإدارة التواصل</h1>
+          <span>إدارة المحاضر والمهام والمتابعة التنفيذية في مكان واحد.</span>
+        </div>
+      </div>
+      <div class="login-panel">
+        <form class="login-card" id="loginForm">
+          <div class="login-mark">ن أ</div>
+          <p class="eyebrow">الدخول الآمن</p>
+          <h2 id="loginTitle">تسجيل الدخول</h2>
+          <p class="login-description">أدخل بيانات المستخدم للوصول إلى منظومة الاجتماعات.</p>
+          <label>
+            <span>اسم المستخدم</span>
+            <input id="loginUsername" autocomplete="username" required placeholder="اسم المستخدم" />
+          </label>
+          <label>
+            <span>كلمة المرور</span>
+            <div class="password-field">
+              <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور" />
+              <button id="togglePassword" type="button" aria-label="إظهار كلمة المرور">إظهار</button>
+            </div>
+          </label>
+          <div class="login-error" id="loginError" role="alert"></div>
+          <button class="primary-button login-submit" type="submit">دخول إلى المنظومة</button>
+          <div class="login-hint">
+            <strong>بيانات الدخول الافتراضية</strong>
+            <span>اسم المستخدم: <b>admin</b></span>
+            <span>كلمة المرور: <b>Admin@2026</b></span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+          <img src="assets/madinah-regional-municipality.png" alt="أمانة منطقة المدينة المنورة" />
+          <div>
+            <strong>منظومة الاجتماعات</strong>
+            <span>نائب الأمين للبنية التحتية</span>
+          </div>
+        </div>
+
+        <nav class="main-nav" id="mainNav" aria-label="التنقل الرئيسي"></nav>
+
+        <div class="sidebar-footer">
+          <div class="profile-card">
+            <span class="avatar">ن أ</span>
+            <div>
+              <strong>مكتب نائب الأمين</strong>
+              <small>إدارة المنظومة</small>
+            </div>
+          </div>
+          <button class="logout-button" id="logoutButton" type="button">تسجيل الخروج</button>
+          <button class="sidebar-collapse" id="sidebarCollapse" type="button" aria-label="طي القائمة الجانبية"></button>
+        </div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="topbar-start">
+            <button class="icon-button mobile-menu" id="mobileMenu" type="button" aria-label="فتح القائمة"></button>
+            <div>
+              <p class="eyebrow">المنظومة التنفيذية</p>
+              <h1 id="pageTitle">لوحة المتابعة التنفيذية</h1>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <div class="current-date" id="currentDate"></div>
+            <button class="icon-button" id="themeToggle" type="button" aria-label="تبديل الوضع الداكن"></button>
+            <div class="save-control">
+              <button class="save-all-button" id="saveAllChanges" type="button" aria-label="حفظ جميع تعديلات البرنامج"></button>
+              <small id="saveStateText">جميع التعديلات محفوظة</small>
+            </div>
+            <button class="primary-button compact" id="quickAddMeeting" type="button" aria-label="إضافة اجتماع جديد"></button>
+          </div>
+        </header>
+
+        <main class="workspace">
+          <section class="filter-bar" id="filterBar" aria-label="فلاتر الاجتماعات">
+            <div class="filter-heading">
+              <span class="filter-icon" id="filterIcon"></span>
+              <div>
+                <strong>تصفية العرض</strong>
+                <small id="filterResult">جميع الاجتماعات</small>
+              </div>
+            </div>
+            <label>
+              <span>الجهة</span>
+              <select id="agencyFilter"></select>
+            </label>
+            <label>
+              <span>النوع</span>
+              <select id="typeFilter"></select>
+            </label>
+            <label>
+              <span>الأولوية</span>
+              <select id="priorityFilter"></select>
+            </label>
+            <label>
+              <span>الحالة</span>
+              <select id="statusFilter"></select>
+            </label>
+            <button class="text-button" id="clearFilters" type="button">مسح الفلاتر</button>
+          </section>
+
+          <section id="app" class="view-container" aria-live="polite"></section>
+        </main>
+      </div>
+    </div>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="details-drawer" id="detailsDrawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <p class="eyebrow">بطاقة الاجتماع</p>
+          <h2 id="drawerTitle">تفاصيل الاجتماع</h2>
+        </div>
+        <button class="icon-button" id="closeDrawer" type="button" aria-label="إغلاق"></button>
+      </div>
+      <div id="drawerContent" class="drawer-content"></div>
+    </aside>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">إدارة الاجتماعات</p>
+            <h2 id="modalTitle">إضافة اجتماع جديد</h2>
+          </div>
+          <button class="icon-button" id="closeModal" type="button" aria-label="إغلاق"></button>
+        </div>
+        <form id="meetingForm" class="meeting-form">
+          <input type="hidden" id="meetingId" />
+          <div class="form-grid">
+            <label class="wide">
+              <span>عنوان الاجتماع *</span>
+              <input id="meetingTitle" required maxlength="120" placeholder="مثال: متابعة المشاريع المتعثرة" />
+            </label>
+            <label>
+              <span>نوع الاجتماع *</span>
+              <select id="meetingType" required></select>
+            </label>
+            <label>
+              <span>الجهة المالكة *</span>
+              <select id="meetingAgency" required></select>
+            </label>
+            <label>
+              <span>التاريخ *</span>
+              <input id="meetingDate" type="date" required />
+            </label>
+            <label>
+              <span>وقت البداية *</span>
+              <input id="meetingStart" type="time" required value="08:30" />
+            </label>
+            <label>
+              <span>وقت النهاية *</span>
+              <input id="meetingEnd" type="time" required value="09:30" />
+            </label>
+            <label>
+              <span>نمط الاجتماع</span>
+              <select id="meetingMode">
+                <option value="حضوري">حضوري</option>
+                <option value="عن بُعد">عن بُعد</option>
+                <option value="هجين">هجين</option>
+              </select>
+            </label>
+            <label>
+              <span>الحالة</span>
+              <select id="meetingStatus"></select>
+            </label>
+            <label>
+              <span>الموقع أو الرابط</span>
+              <input id="meetingLocation" placeholder="قاعة الاجتماعات أو رابط Teams" />
+            </label>
+            <label class="wide">
+              <span>الحضور</span>
+              <input id="meetingAttendees" placeholder="افصل بين الأسماء بفاصلة" />
+            </label>
+            <label class="wide">
+              <span>الهدف من الاجتماع</span>
+              <textarea id="meetingObjective" rows="2" placeholder="النتيجة التي نريد تحقيقها"></textarea>
+            </label>
+            <label class="wide">
+              <span>جدول الأعمال</span>
+              <textarea id="meetingAgenda" rows="3" placeholder="اكتب كل محور في سطر مستقل"></textarea>
+            </label>
+            <label class="wide">
+              <span>المخرجات المتوقعة</span>
+              <textarea id="meetingOutputs" rows="2" placeholder="قرار، اعتماد، توجيه أو متابعة"></textarea>
+            </label>
+          </div>
+
+          <fieldset class="priority-engine">
+            <legend>محرك الأولوية</legend>
+            <p>حدد المعايير المنطبقة، وسيتم احتساب الأولوية تلقائيًا.</p>
+            <div id="priorityCriteria" class="criteria-grid"></div>
+            <div class="priority-preview">
+              <span>النتيجة المحسوبة</span>
+              <strong id="priorityScore">0</strong>
+              <span class="priority-badge low" id="priorityLabel">منخفض</span>
+            </div>
+          </fieldset>
+
+          <fieldset class="carryover-panel" id="carryoverPanel">
+            <legend>المهام المرحّلة إلى المحضر الجديد</legend>
+            <p id="carryoverDescription">يتم عرض المهام غير المكتملة للجهة المختارة وترحيل المحدد منها إلى الاجتماع الجديد.</p>
+            <input type="hidden" id="carryFromMeetingId" />
+            <div id="carryoverTasks" class="carryover-tasks"></div>
+          </fieldset>
+
+          <div class="form-error" id="formError" role="alert"></div>
+          <div class="modal-actions">
+            <button class="secondary-button" id="cancelModal" type="button">إلغاء</button>
+            <button class="primary-button" type="submit">حفظ الاجتماع</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <input id="actionsExcelInput" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+
+    <div class="modal-backdrop" id="importModalBackdrop">
+      <section class="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">تحديث القرارات والإجراءات</p>
+            <h2 id="importModalTitle">معاينة استيراد ملف Excel</h2>
+          </div>
+          <button class="icon-button" id="closeImportModal" type="button" aria-label="إغلاق"></button>
+        </div>
+        <div class="import-modal-body">
+          <div class="import-file-banner">
+            <span id="importFileIcon"></span>
+            <div>
+              <strong id="importFileName">ملف Excel</strong>
+              <small id="importFileMeta">تجهيز المعاينة...</small>
+            </div>
+          </div>
+          <div class="import-summary-grid" id="importSummary"></div>
+          <div class="import-note" id="importNote"></div>
+          <div class="table-wrap import-preview">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>المهمة</th>
+                  <th>نوع التغيير</th>
+                  <th>الحالة</th>
+                  <th>الاجتماع المرتبط</th>
+                </tr>
+              </thead>
+              <tbody id="importPreviewBody"></tbody>
+            </table>
+          </div>
+          <div class="form-error" id="importError" role="alert"></div>
+          <div class="modal-actions">
+            <button class="secondary-button" id="cancelImportModal" type="button">إلغاء</button>
+            <button class="primary-button" id="confirmExcelImport" type="button">اعتماد التحديث</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
