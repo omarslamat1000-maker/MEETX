@@ -5,8 +5,14 @@ const LEGACY_STORAGE_KEY = "infrastructure-meetings-v2";
 const THEME_KEY = "infrastructure-meetings-theme";
 const AUTH_KEY = "infrastructure-meetings-auth";
 const DEFAULT_CREDENTIALS = {
-  username: "admin",
-  password: "Admin@2026"
+  admin: {
+    username: "admin",
+    password: "Admin@2026"
+  },
+  user: {
+    username: "user",
+    password: "User@2026"
+  }
 };
 
 const ICONS = {
@@ -113,6 +119,14 @@ const state = {
     type: "all",
     priority: "all",
     status: "all"
+  },
+  actionFilters: {
+    date: "",
+    status: "all",
+    agency: "all",
+    meeting: "all",
+    owner: "all",
+    escalation: "all"
   },
   meetings: [],
   actions: [],
@@ -1548,11 +1562,35 @@ function renderMeetings() {
   `;
 }
 
+function getFilteredActions() {
+  const filters = state.actionFilters;
+  return [...state.actions]
+    .filter((action) => {
+      if (filters.date && action.due !== filters.date) return false;
+      if (filters.status !== "all" && action.status !== filters.status) return false;
+      if (filters.escalation === "needs" && !String(action.escalation || "").trim()) return false;
+      if (filters.escalation === "none" && String(action.escalation || "").trim()) return false;
+      const meeting = state.meetings.find((item) => item.id === action.meetingId);
+      if (filters.agency !== "all" && meeting?.agency !== filters.agency) return false;
+      if (filters.meeting !== "all" && String(meeting?.id || "") !== filters.meeting) return false;
+      if (filters.owner !== "all" && action.owner !== filters.owner) return false;
+      return true;
+    })
+    .sort((a, b) => a.due.localeCompare(b.due));
+}
+
 function renderActions() {
-  const actions = [...state.actions].sort((a, b) => a.due.localeCompare(b.due));
+  const actions = getFilteredActions();
   const completed = actions.filter((action) => action.status === "مكتمل").length;
   const overdue = actions.filter((action) => action.status === "متأخر").length;
   const carried = actions.filter((action) => action.carriedCount > 0).length;
+  const agencies = [...new Set(state.meetings.map((meeting) => meeting.agency).filter(Boolean))].sort();
+  const meetings = [...state.meetings].sort((a, b) => a.title.localeCompare(b.title));
+  const owners = [...new Set(state.actions.map((action) => action.owner).filter(Boolean))].sort();
+  const statusDistribution = TASK_STATUSES.map((status) => ({
+    status,
+    count: actions.filter((action) => action.status === status).length
+  }));
   $("#app").innerHTML = `
     <div class="view-stack">
       <div class="view-header">
@@ -1565,11 +1603,80 @@ function renderActions() {
           <button class="secondary-button" type="button" data-upload-actions>${ICONS.upload} رفع ملف Excel</button>
         </div>
       </div>
+      <section class="action-filter-panel panel">
+        <div class="action-filter-grid">
+          <label class="action-filter-field">
+            <span>التاريخ</span>
+            <input type="date" id="actionDateFilter" value="${escapeHtml(state.actionFilters.date)}" />
+          </label>
+          <label class="action-filter-field">
+            <span>الحالة</span>
+            <select id="actionStatusFilter">
+              <option value="all" ${state.actionFilters.status === "all" ? "selected" : ""}>جميع الحالات</option>
+              ${TASK_STATUSES.map((status) => `<option value="${status}" ${state.actionFilters.status === status ? "selected" : ""}>${status}</option>`).join("")}
+            </select>
+          </label>
+          <label class="action-filter-field">
+            <span>الجهة</span>
+            <select id="actionAgencyFilter">
+              <option value="all" ${state.actionFilters.agency === "all" ? "selected" : ""}>جميع الجهات</option>
+              ${agencies.map((agency) => `<option value="${agency}" ${state.actionFilters.agency === agency ? "selected" : ""}>${agency}</option>`).join("")}
+            </select>
+          </label>
+          <label class="action-filter-field">
+            <span>المحضر</span>
+            <select id="actionMeetingFilter">
+              <option value="all" ${state.actionFilters.meeting === "all" ? "selected" : ""}>جميع المحاضر</option>
+              ${meetings.map((meeting) => `<option value="${meeting.id}" ${state.actionFilters.meeting === String(meeting.id) ? "selected" : ""}>${meeting.title}</option>`).join("")}
+            </select>
+          </label>
+          <label class="action-filter-field">
+            <span>المسؤول</span>
+            <select id="actionOwnerFilter">
+              <option value="all" ${state.actionFilters.owner === "all" ? "selected" : ""}>جميع المسؤولين</option>
+              ${owners.map((owner) => `<option value="${owner}" ${state.actionFilters.owner === owner ? "selected" : ""}>${owner}</option>`).join("")}
+            </select>
+          </label>
+          <label class="action-filter-field">
+            <span>حالة التصعيد</span>
+            <select id="actionEscalationFilter">
+              <option value="all" ${state.actionFilters.escalation === "all" ? "selected" : ""}>جميع الحالات</option>
+              <option value="needs" ${state.actionFilters.escalation === "needs" ? "selected" : ""}>يحتاج تصعيدًا</option>
+              <option value="none" ${state.actionFilters.escalation === "none" ? "selected" : ""}>بدون تصعيد</option>
+            </select>
+          </label>
+          <button class="text-button" type="button" id="clearActionFilters">مسح الفلاتر</button>
+        </div>
+        <div class="action-filter-summary">عرض ${actions.length} من ${state.actions.length} قرار/إجراء</div>
+      </section>
       <section class="action-summary four">
-        <div class="summary-tile"><span>${ICONS.actions}</span><div><strong>${actions.length}</strong><small>إجمالي الإجراءات</small></div></div>
+        <div class="summary-tile"><span>${ICONS.actions}</span><div><strong>${actions.length}</strong><small>إجمالي النتائج</small></div></div>
         <div class="summary-tile"><span>${ICONS.check}</span><div><strong>${completed}</strong><small>إجراءات مغلقة</small></div></div>
         <div class="summary-tile"><span>${ICONS.alert}</span><div><strong>${overdue}</strong><small>إجراءات متأخرة</small></div></div>
         <div class="summary-tile"><span>${ICONS.meetings}</span><div><strong>${carried}</strong><small>مهام تم ترحيلها</small></div></div>
+      </section>
+      <section class="panel action-status-chart-panel">
+        <div class="panel-header">
+          <div>
+            <h3>توزيع الحالات في النتائج الحالية</h3>
+            <p>عدد الإجراءات في كل حالة ونسبتها من النتائج المصفاة.</p>
+          </div>
+        </div>
+        <div class="action-status-chart">
+          ${statusDistribution.map(({ status, count }) => {
+            const percent = actions.length ? Math.round((count / actions.length) * 100) : 0;
+            return `
+              <div class="chart-row">
+                <div class="chart-meta">
+                  <span>${escapeHtml(status)}</span>
+                  <strong>${count}</strong>
+                </div>
+                <div class="chart-track"><div class="chart-bar" style="width:${percent}%"></div></div>
+                <div class="chart-percent">${percent}%</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
       </section>
       <section class="panel flush">
         <div class="table-wrap">
@@ -1594,7 +1701,7 @@ function renderActions() {
                   <td><span class="priority-badge ${priorityClass(action.priority)}">${action.priority}</span></td>
                 </tr>
               `;
-            }).join("")}</tbody>
+            }).join("") || emptyTableRow(8, "لا توجد قرارات أو إجراءات تطابق الفلاتر")}</tbody>
           </table>
         </div>
       </section>
@@ -2094,6 +2201,42 @@ function bindViewEvents(scope = $("#app")) {
   $$("[data-action-status]", scope).forEach((select) => select.addEventListener("change", () => updateActionStatus(select.dataset.actionStatus, select.value)));
   $$("[data-action-feedback]", scope).forEach((input) => input.addEventListener("change", () => updateActionFeedback(input.dataset.actionFeedback, input.value)));
 
+  const actionDateFilter = $("#actionDateFilter", scope);
+  if (actionDateFilter) actionDateFilter.addEventListener("change", (event) => {
+    state.actionFilters.date = event.target.value;
+    renderApp();
+  });
+  const actionStatusFilter = $("#actionStatusFilter", scope);
+  if (actionStatusFilter) actionStatusFilter.addEventListener("change", (event) => {
+    state.actionFilters.status = event.target.value;
+    renderApp();
+  });
+  const actionAgencyFilter = $("#actionAgencyFilter", scope);
+  if (actionAgencyFilter) actionAgencyFilter.addEventListener("change", (event) => {
+    state.actionFilters.agency = event.target.value;
+    renderApp();
+  });
+  const actionMeetingFilter = $("#actionMeetingFilter", scope);
+  if (actionMeetingFilter) actionMeetingFilter.addEventListener("change", (event) => {
+    state.actionFilters.meeting = event.target.value;
+    renderApp();
+  });
+  const actionOwnerFilter = $("#actionOwnerFilter", scope);
+  if (actionOwnerFilter) actionOwnerFilter.addEventListener("change", (event) => {
+    state.actionFilters.owner = event.target.value;
+    renderApp();
+  });
+  const actionEscalationFilter = $("#actionEscalationFilter", scope);
+  if (actionEscalationFilter) actionEscalationFilter.addEventListener("change", (event) => {
+    state.actionFilters.escalation = event.target.value;
+    renderApp();
+  });
+  const clearActionFilters = $("#clearActionFilters", scope);
+  if (clearActionFilters) clearActionFilters.addEventListener("click", () => {
+    state.actionFilters = { date: "", status: "all", agency: "all", meeting: "all", owner: "all", escalation: "all" };
+    renderApp();
+  });
+
   const exportToday = $("[data-export-today]", scope);
   if (exportToday) exportToday.addEventListener("click", exportTodayPng);
   const exportWeek = $("[data-export-week]", scope);
@@ -2323,7 +2466,8 @@ function showToast(message, isError = false) {
 }
 
 function applyAuthState() {
-  const authenticated = sessionStorage.getItem(AUTH_KEY) === "authenticated";
+  const authState = sessionStorage.getItem(AUTH_KEY);
+  const authenticated = authState === "authenticated" || authState?.startsWith("authenticated:");
   document.body.classList.toggle("auth-locked", !authenticated);
   $("#loginScreen").hidden = authenticated;
   if (!authenticated) {
@@ -2331,16 +2475,26 @@ function applyAuthState() {
   }
 }
 
+function getSelectedRole() {
+  return "admin";
+}
+
 function submitLogin(event) {
   event.preventDefault();
   const username = $("#loginUsername").value.trim();
   const password = $("#loginPassword").value;
-  if (username === DEFAULT_CREDENTIALS.username && password === DEFAULT_CREDENTIALS.password) {
-    sessionStorage.setItem(AUTH_KEY, "authenticated");
+  const role = username === DEFAULT_CREDENTIALS.admin.username || username === DEFAULT_CREDENTIALS.user.username
+    ? (username === DEFAULT_CREDENTIALS.admin.username ? "admin" : "user")
+    : null;
+  const credentials = role ? DEFAULT_CREDENTIALS[role] : null;
+
+  if (credentials && username === credentials.username && password === credentials.password) {
+    sessionStorage.setItem(AUTH_KEY, `authenticated:${role}`);
     $("#loginError").classList.remove("show");
     $("#loginForm").reset();
     applyAuthState();
-    showToast("مرحبًا بك، تم تسجيل الدخول بنجاح.");
+    const roleLabel = role === "admin" ? "مدير النظام" : "المستخدم";
+    showToast(`مرحبًا بك، تم تسجيل الدخول ك${roleLabel}.`);
     return;
   }
   $("#loginError").textContent = "اسم المستخدم أو كلمة المرور غير صحيحة.";

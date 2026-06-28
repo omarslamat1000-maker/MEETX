@@ -203,6 +203,33 @@ body.auth-locked .app-shell {
   gap: 7px;
 }
 
+.login-role-selector {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-soft);
+}
+
+.role-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.role-option input {
+  width: 16px;
+  height: 16px;
+  min-height: auto;
+  margin: 0;
+}
+
 .login-card label > span {
   color: var(--muted);
   font-size: 0.8rem;
@@ -1442,6 +1469,95 @@ textarea:focus {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) auto;
   gap: 12px;
+}
+
+.action-filter-panel {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+}
+
+.action-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.action-filter-field {
+  display: grid;
+  gap: 6px;
+}
+
+.action-filter-field span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.action-filter-field input,
+.action-filter-field select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-soft);
+}
+
+.action-filter-summary {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.action-status-chart-panel {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+}
+
+.action-status-chart {
+  display: grid;
+  gap: 10px;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 140px) 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.chart-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.chart-meta strong {
+  color: var(--brand-700);
+}
+
+.chart-track {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel-soft);
+}
+
+.chart-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--brand-600), var(--blue));
+}
+
+.chart-percent {
+  min-width: 42px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .search-box {
